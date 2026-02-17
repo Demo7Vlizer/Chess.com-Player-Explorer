@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chess.com Player Explorer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon">♔</span>
+          <h1>Chess.com Player Explorer</h1>
+        </div>
+        <p class="tagline">Bulk profile extraction · Filter · Export</p>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Data source & fetch -->
+      <section class="card source-card">
+        <h2>Data source</h2>
+        <div class="source-row">
+          <div class="input-group">
+            <label for="usernames">Search by bulk player names</label>
+            <textarea id="usernames" rows="3" placeholder="Enter usernames (one per line or comma-separated)&#10;e.g. hikaru, magnuscarlsen, fabianocaruana"></textarea>
+            <p class="hint">Use this to fetch specific players by username.</p>
+          </div>
+          <div class="input-group country-source-group">
+            <label for="country-source">Or: select country (e.g. India)</label>
+            <select id="country-source">
+              <option value="">Select country...</option>
+              <!-- Filled by JS -->
+            </select>
+            <label for="player-extract-count" class="label-inline">Players to extract</label>
+            <div class="extract-row">
+              <input type="number" id="player-extract-count" min="1" max="100" value="30" title="Number of players to fetch from country (1–30 or more)" />
+              <span class="hint-inline">(1 to 30 or up to 100)</span>
+            </div>
+            <p class="hint">Fetch this many players from the country leaderboard, then filter by ratings, consistency & account age below.</p>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" id="btn-fetch" class="btn btn-primary">
+            <span class="btn-text">Fetch players</span>
+            <span class="btn-loader"></span>
+          </button>
+          <span id="fetch-status" class="status-text"></span>
+        </div>
+      </section>
+
+      <!-- Filters -->
+      <section class="card filters-card">
+        <h2>Filters</h2>
+        <div class="filters-grid">
+          <div class="filter-group">
+            <label>Search username</label>
+            <input type="text" id="filter-search" placeholder="Type to search..." />
+          </div>
+          <div class="filter-group">
+            <label>Time control</label>
+            <select id="filter-timecontrol">
+              <option value="any">Any rating</option>
+              <option value="bullet">Bullet</option>
+              <option value="blitz">Blitz</option>
+              <option value="rapid">Rapid</option>
+              <option value="daily">Classical (Daily)</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Rating range</label>
+            <div class="range-inputs">
+              <input type="number" id="filter-rating-min" placeholder="e.g. 1000" min="0" title="Typical: 400-3000" />
+              <span>–</span>
+              <input type="number" id="filter-rating-max" placeholder="e.g. 2000" min="0" title="Typical: 400-3000" />
+            </div>
+            <p class="hint">Chess.com ratings are usually 400–3000. Leave both blank to see all.</p>
+          </div>
+          <div class="filter-group">
+            <label>Country (multiple)</label>
+            <select id="filter-country" multiple size="4">
+              <!-- Filled by JS -->
+            </select>
+            <p class="hint">Ctrl/Cmd+click to select multiple.</p>
+          </div>
+          <div class="filter-group">
+            <label>Account age</label>
+            <select id="filter-account-age">
+              <option value="">Any</option>
+              <option value="0-1">Up to 1 month</option>
+              <option value="1-4">1–4 months</option>
+              <option value="4-6">4–6 months</option>
+              <option value="6-12">6 months – 1 year</option>
+              <option value="12-24">1–2 years</option>
+              <option value="24-999">More than 2 years</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <label>Consistency</label>
+            <select id="filter-consistency">
+              <option value="">Any</option>
+              <option value="high">High (low fluctuation, more games)</option>
+              <option value="low">Low (high fluctuation or few games)</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-actions">
+          <button type="button" id="btn-reset-filters" class="btn btn-ghost">Reset filters</button>
+        </div>
+      </section>
+
+      <!-- Sort & export -->
+      <section class="card toolbar-card">
+        <div class="toolbar">
+          <div class="sort-group">
+            <label for="sort-by">Sort by</label>
+            <select id="sort-by">
+              <option value="rating-desc">Highest rating (Bullet/Blitz/Rapid/Classical or Any)</option>
+              <option value="rating-asc">Lowest rating</option>
+              <option value="games-desc">Most games</option>
+              <option value="games-asc">Fewest games</option>
+              <option value="joined-desc">Newest account</option>
+              <option value="joined-asc">Oldest account</option>
+              <option value="username-asc">Username A–Z</option>
+              <option value="username-desc">Username Z–A</option>
+              <option value="consistency-desc">Most consistent</option>
+              <option value="consistency-asc">Least consistent</option>
+            </select>
+          </div>
+          <div class="export-group">
+            <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
+            <button type="button" id="btn-export-excel" class="btn btn-secondary">Export Excel</button>
+          </div>
+        </div>
+        <p id="results-summary" class="results-summary"></p>
+      </section>
+
+      <!-- Charts -->
+      <section class="card charts-card">
+        <h2>Data overview</h2>
+        <div class="charts-grid">
+          <div class="chart-wrap">
+            <h3>Rating distribution</h3>
+            <canvas id="chart-ratings" width="400" height="220"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <h3>Account age distribution</h3>
+            <canvas id="chart-ages" width="400" height="220"></canvas>
+          </div>
+          <div class="chart-wrap chart-full">
+            <h3>Players by country (top 15)</h3>
+            <canvas id="chart-countries" width="800" height="260"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Table -->
+      <section class="card table-card">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Avatar</th>
+                <th>Username</th>
+                <th>Country</th>
+                <th>Bullet</th>
+                <th>Blitz</th>
+                <th>Rapid</th>
+                <th>Classical</th>
+                <th>Games</th>
+                <th>Win %</th>
+                <th>Joined</th>
+                <th>Consistency</th>
+              </tr>
+            </thead>
+            <tbody id="table-body">
+              <tr class="empty-row"><td colspan="11">Fetch players to see data.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination">
+          <button type="button" id="page-prev" class="btn btn-ghost" disabled>Previous</button>
+          <span id="page-info">Page 1 of 1</span>
+          <button type="button" id="page-next" class="btn btn-ghost" disabled>Next</button>
+          <div class="page-size">
+            <label for="page-size">Per page</label>
+            <select id="page-size">
+              <option value="10">10</option>
+              <option value="25" selected>25</option>
+              <option value="50">50</option>
+              <option value="100">100</option>
+            </select>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Data from <a href="https://www.chess.com/news/view/published-data-api" target="_blank" rel="noopener">Chess.com PubAPI</a>. Rate limits apply; use serial fetching for bulk data.</p>
+    </footer>
+  </div>
+
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
